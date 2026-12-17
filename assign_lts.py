@@ -267,6 +267,22 @@ keep_columns = ['centreline_id', 'linear_name_full',
 lts.loc[lts['linear_name_full'].str.lower().str.contains("king's college"), 'lts'] = 1
 lts.loc[lts['linear_name_full'].str.lower().str.contains("king's college"), 'rule'] = 'm1' # mostly pedestrian-only
 
+# There were a bunch of side streets that ended up high stress because they were getting grouped with the 
+# neighbouring main road - this turned out to cause issues with the routing because then the main street node becomes high stress.
+# Fix: if the road is 'Other', 'Local', 'Access Road', or 'Laneway', force it to be low-stress. The only counter-examples I found by inspection are 'exceptions':
+
+exceptions = ['Sewells Rd', 'Entrance Rd', 'City View Dr', 'Grandstand Entrance Rd', 'Wickman Rd',
+              'Chestnut Hills Cres', 'Bartor Rd', 'Carl Hall Rd', 'John Drury Dr', 'York Blvd',
+              'Windermere Ave', 'High Park Ave', 'Keele St', 'Yukon Ln', 'Dufferin St',
+              'Armistice Dr', 'Wellness Way', 'Raab Blvd', 'Lawrence Ave E', 'Hakimi Ave',
+              'Triton Rd', 'Select Ave', 'Beare Rd', 'Finch Ave E', 'Pickering Town Line']
+
+# Set these to LTS 2
+lts.loc[lts['feature_code_desc'].isin(['Other', 'Local',
+                                                'Access Road', 'Laneway'])
+                                                & (lts['lts'] > 2)
+    & (~lts['linear_name_full'].isin(exceptions)), 'lts'] = 2
+
 date="2025-02"
 lts[keep_columns].drop_duplicates().to_file("data/lts_{}_maxspeed_{}.geojson".format(date, 
                                                                 use_max_speed))
